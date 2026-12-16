@@ -1,7 +1,12 @@
 const path = require('path');
 const Database = require('better-sqlite3');
 
-const db = new Database(path.join(__dirname, '..', 'ishwar.db'));
+const fs = require('fs');
+
+// Hosts that wipe the app folder on redeploy need the database on their persistent disk, e.g. DB_PATH=/data/ishwar.db.
+const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'ishwar.db');
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
