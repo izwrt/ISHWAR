@@ -1,0 +1,5 @@
+node_modules/
+.env
+ishwar.db
+ishwar.db-shm
+ishwar.db-wal
