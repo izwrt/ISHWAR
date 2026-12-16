@@ -12,6 +12,12 @@ const DEFAULT_MODELS = {
 
 const lastAsked = new Map(); // userId -> timestamp
 
+// AI_PROVIDER wins when set; otherwise infer it from the key (Groq keys start with "gsk_").
+function aiProvider() {
+  if (process.env.AI_PROVIDER) return process.env.AI_PROVIDER.trim().toLowerCase();
+  return (process.env.AI_API_KEY ?? '').startsWith('gsk_') ? 'groq' : 'gemini';
+}
+
 async function askGroq(question, apiKey, model, signal) {
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -64,7 +70,7 @@ function isSexualRating(ratings) {
 // (AI not configured as Gemini, API error, or an unclear answer) — callers must not punish on null.
 async function detectNsfwImage(base64, mimeType) {
   const apiKey = process.env.AI_API_KEY;
-  if (!apiKey || (process.env.AI_PROVIDER || 'groq').toLowerCase() !== 'gemini') return null;
+  if (!apiKey || aiProvider() !== 'gemini') return null;
   const model = process.env.AI_MODEL || DEFAULT_MODELS.gemini;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -96,7 +102,7 @@ async function detectNsfwImage(base64, mimeType) {
 }
 
 function geminiConfigured() {
-  return Boolean(process.env.AI_API_KEY) && (process.env.AI_PROVIDER || 'groq').toLowerCase() === 'gemini';
+  return Boolean(process.env.AI_API_KEY) && aiProvider() === 'gemini';
 }
 
 // One-shot Gemini prompt for internal features. Returns the reply text, or null when Gemini isn't configured.
@@ -120,7 +126,7 @@ async function geminiText(prompt, { json = false } = {}) {
 function register(bot) {
   bot.command('ask', async (ctx) => {
     const apiKey = process.env.AI_API_KEY;
-    const provider = (process.env.AI_PROVIDER || 'groq').toLowerCase();
+    const provider = aiProvider();
     if (!apiKey) return say(ctx, 'AI is not configured — the bot owner needs to set <code>AI_API_KEY</code>.');
     if (!DEFAULT_MODELS[provider]) return say(ctx, 'AI_PROVIDER must be <code>groq</code> or <code>gemini</code>.');
 

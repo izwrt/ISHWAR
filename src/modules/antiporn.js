@@ -2,7 +2,7 @@ const { db, getSetting, setSetting } = require('../db');
 const { say, mention, escapeHtml } = require('../helpers/format');
 const { requireAdmin, groupOnly, parseToggle, isAdmin, isSenderPrivileged, botHasPerm } = require('../helpers/permissions');
 const { ban } = require('../helpers/actions');
-const { detectNsfwImage } = require('./ai');
+const { detectNsfwImage, geminiConfigured } = require('./ai');
 
 const MAX_STICKER_BYTES = 512 * 1024;
 const MIME_BY_EXT = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
@@ -118,7 +118,7 @@ function register(bot) {
   bot.command('antiporn', settingsAdmin, async (ctx) => {
     const value = parseToggle(ctx.match);
     if (value === null) {
-      const aiReady = process.env.AI_API_KEY && (process.env.AI_PROVIDER || '').toLowerCase() === 'gemini';
+      const aiReady = geminiConfigured();
       return say(ctx, [
         `Anti-porn stickers: <b>${getSetting(ctx.chat.id, 'antiporn') ? 'on' : 'off'}</b>. Usage: <code>/antiporn on|off</code>`,
         `AI detection: <b>${aiReady ? 'active (Gemini)' : 'unavailable — needs AI_PROVIDER=gemini'}</b>. Blocked packs always work.`,
